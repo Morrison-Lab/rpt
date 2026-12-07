@@ -3,11 +3,12 @@
 #
 # Runs lychee over the Markdown, R Markdown and Quarto files, the R sources and
 # DESCRIPTION, so broken links in roxygen comments, README.Rmd, the URL and
-# BugReports fields, vignettes and the altdoc pages are caught. gha's default
-# globs cover only *.qmd, *.md and *.html, hence lychee-args.
+# BugReports fields, vignettes and the altdoc pages are caught.
+# gha's default globs cover only *.qmd, *.md and *.html, hence lychee-args.
 # A 5xx or unreachable host fails a PR only on a line the PR adds.
 # The weekly run catches links that rot with no code change, and a failure on
-# main opens an issue, which is why the caller grants issues: write. The `links checked by hand` label skips the check on a PR.
+# main opens an issue, which is why the caller grants issues: write.
+# The `links checked by hand` label skips the check on a PR.
 name: Check Links
 
 on:
