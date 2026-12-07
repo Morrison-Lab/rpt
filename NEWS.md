@@ -5,6 +5,9 @@
   shared `check-links.yml` workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`.
   It runs on pull requests, on pushes to `main`, and weekly.
+  Its first run found four links to the retired `ucd-serg.github.io/rpt` site,
+  in `README.Rmd` and two vignettes; they now point at
+  `morrison-lab.github.io/rpt`.
 
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
