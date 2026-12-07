@@ -1,5 +1,13 @@
 # rpt (development version)
 
+* `news.yaml` now calls the shared `check-news.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Dependabot's PRs are now exempted by a `no changelog` label that
+  `.github/dependabot.yml` applies, rather than by a check on the PR author.
+  The required check is renamed to `Check-Changelog / Check Changelog Action`
+  in `.github/rulesets/main.json`.
+
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
   In HTML output, the callout titles of numbered divs now carry the theorem number, such as "Example 1 (A first example)".
