@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* `check-spelling.yaml` now calls the shared `spellcheck.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  `insightsengineering/r-spellcheck-action`.
+  The required check is renamed to `Spellcheck / spellcheck`
+  in `.github/rulesets/main.json`.
+
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
   In HTML output, the callout titles of numbered divs now carry the theorem number, such as "Example 1 (A first example)".
