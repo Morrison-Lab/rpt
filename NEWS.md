@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* A new `check-links.yml` workflow checks the links in the package's Markdown,
+  R Markdown, Quarto and R files and `DESCRIPTION` with lychee, through the
+  shared `check-links.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`.
+  It runs on pull requests, on pushes to `main`, and weekly.
+
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
   In HTML output, the callout titles of numbered divs now carry the theorem number, such as "Example 1 (A first example)".
