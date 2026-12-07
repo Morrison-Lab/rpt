@@ -1,5 +1,22 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+# Caller of Morrison-Lab/gha's reusable R CMD check workflow (rpt#211).
+# Reference: https://morrison-lab.github.io/gha/reference/r-cmd-check.html
+#
+# Each input below reproduces a step of the bespoke workflow this file replaced,
+# so the check runs the same way it did before:
+#   - linux-container: the ubuntu-latest cells ran in rocker/verse.
+#   - install-quarto: Quarto was installed on macOS and Windows; gha skips it on
+#     ubuntu-latest because the verse image already has it.
+#   - setup-julia: Julia was installed; no Julia project is instantiated, so
+#     julia-project is empty.
+#   - checkout-submodules: the vignettes need the `macros` submodule.
+#   - extra-packages: the package itself was installed before the check.
+#   - timeout-minutes: the repository caps jobs at 50 minutes.
+# error-on '"note"', the build_args, and the five-cell matrix are gha's defaults
+# and match the old workflow.
+#
+# The workflow name stays `R-CMD-check.yaml` because the README badge is keyed
+# on it. The check names become `R-CMD-check / <os> (<r>)`, so the required
+# checks in .github/rulesets/main.json change with this file.
 on:
   push:
     branches: [main, master]
@@ -9,56 +26,14 @@ name: R-CMD-check.yaml
 
 jobs:
   R-CMD-check:
-    runs-on: ${{ matrix.config.os }}
-    timeout-minutes: 50
-    container: ${{ matrix.config.os == 'ubuntu-latest' && 'rocker/verse:latest' || null }}
-
-    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
-
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - {os: macos-latest,   r: 'release'}
-          - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release'}
-          - {os: ubuntu-latest,   r: 'oldrel-1'}
-
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_KEEP_PKG_SOURCE: yes
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: recursive
-
-      - uses: r-lib/actions/setup-pandoc@v2
-
-      - name: Set up Julia
-        uses: julia-actions/setup-julia@v3
-
-      # Quarto is already included in rocker/verse container
-      # Only install Quarto for non-container builds (macOS, Windows)
-      - uses: quarto-dev/quarto-actions/setup@v2
-        if: matrix.config.os != 'ubuntu-latest'
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          r-version: ${{ matrix.config.r }}
-          http-user-agent: ${{ matrix.config.http-user-agent }}
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: |
-            any::rcmdcheck
-            local::.
-          needs: check
-
-      - uses: r-lib/actions/check-r-package@v2
-        with:
-          upload-snapshots: true
-          error-on: '"note"'
-          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+    permissions:
+      contents: read
+    uses: Morrison-Lab/gha/.github/workflows/r-cmd-check.yml@v3
+    with:
+      linux-container: rocker/verse:latest
+      install-quarto: true
+      setup-julia: true
+      julia-project: ''
+      checkout-submodules: true
+      extra-packages: local::.
+      timeout-minutes: 50

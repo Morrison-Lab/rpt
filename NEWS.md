@@ -1,5 +1,12 @@
 # rpt (development version)
 
+* `R-CMD-check.yaml` now calls the shared `r-cmd-check.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy, with the same matrix, container, Quarto, Julia, and
+  submodule setup.
+  Its check names gain an `R-CMD-check / ` prefix, so the required checks in
+  `.github/rulesets/main.json` are renamed to match.
+
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
   In HTML output, the callout titles of numbered divs now carry the theorem number, such as "Example 1 (A first example)".
