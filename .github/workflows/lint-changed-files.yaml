@@ -1,50 +1,25 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+# Caller of Morrison-Lab/gha's reusable lint workflow (rpt#211).
+# Reference: https://morrison-lab.github.io/gha/reference/lint-changed-files.html
+#
+# gha's lint-changed-files.yml does what the bespoke copy did: install the
+# package, read the PR's changed files from the API, and run
+# lintr::lint_package() with every other file excluded, failing on any lint.
+# It also paginates the file list, which the old single gh::gh() call did not.
+# linter-file keeps the repository's `.lintr.R` config, which the old workflow
+# set through options(lintr.linter_file = ".lintr.R").
+#
+# The check is reported as `lint-changed-files / lint-changed-files`, so the
+# required check in .github/rulesets/main.json changes with this file.
 on:
   pull_request:
 
 name: lint-changed-files.yaml
 
-permissions: read-all
-
 jobs:
   lint-changed-files:
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    container:
-      image: rocker/verse:latest
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: |
-            any::gh
-            any::lintr
-            any::purrr
-          needs: lint
-
-      - name: Add lintr options
-        run: |
-          cat('\noptions(lintr.linter_file = ".lintr.R")\n', file = "~/.Rprofile", append = TRUE)
-        shell: Rscript {0}
-
-      - name: Install package
-        run: R CMD INSTALL .
-
-      - name: Extract and lint files changed by this PR
-        run: |
-          files <- gh::gh("GET https://api.github.com/repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files")
-          changed_files <- purrr::map_chr(files, "filename")
-          all_files <- list.files(recursive = TRUE)
-          exclusions_list <- as.list(setdiff(all_files, changed_files))
-          lintr::lint_package(exclusions = exclusions_list)
-        shell: Rscript {0}
-        env:
-          LINTR_ERROR_ON_LINT: true
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: Morrison-Lab/gha/.github/workflows/lint-changed-files.yml@v3
+    with:
+      linter-file: .lintr.R
