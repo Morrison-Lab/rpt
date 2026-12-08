@@ -31,4 +31,4 @@ jobs:
     with:
       lychee-args: >-
         --verbose --no-progress
-        './**/*.qmd' './**/*.md' './**/*.Rmd' './R/*.R' './DESCRIPTION'
+        './**/*.qmd' './**/*.md' './**/*.Rmd' './R/*.R' './DESCRIPTION' './altdoc/*.yml'
