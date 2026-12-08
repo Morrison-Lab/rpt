@@ -1,5 +1,12 @@
 # rpt (development version)
 
+* `R-CMD-check.yaml` now calls the shared `r-cmd-check.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy, with the same matrix, container, Quarto, Julia, and
+  submodule setup.
+  Its check names gain an `R-CMD-check / ` prefix, so the required checks in
+  `.github/rulesets/main.json` are renamed to match.
+
 * `check-spelling.yaml` now calls the shared `spellcheck.yml` workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
   `insightsengineering/r-spellcheck-action`.

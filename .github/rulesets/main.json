@@ -40,15 +40,15 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           {
-            "context": "macos-latest (release)",
+            "context": "R-CMD-check / macos-latest (release)",
             "integration_id": 15368
           },
           {
-            "context": "ubuntu-latest (release)",
+            "context": "R-CMD-check / ubuntu-latest (release)",
             "integration_id": 15368
           },
           {
-            "context": "windows-latest (release)",
+            "context": "R-CMD-check / windows-latest (release)",
             "integration_id": 15368
           },
           {
