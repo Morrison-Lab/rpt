@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* `check-spelling.yaml` now calls the shared `spellcheck.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  `insightsengineering/r-spellcheck-action`.
+  The required check is renamed to `Spellcheck / spellcheck`
+  in `.github/rulesets/main.json`.
+
 * `lint-changed-files.yaml` now calls the shared `lint-changed-files.yml`
   workflow in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`
   instead of carrying its own copy, still with `.lintr.R` as the config.

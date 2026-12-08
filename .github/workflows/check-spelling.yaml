@@ -1,3 +1,13 @@
+# Caller of Morrison-Lab/gha's reusable spellcheck workflow (rpt#211).
+# Reference: https://morrison-lab.github.io/gha/reference/spellcheck.html
+#
+# gha's spellcheck runs spelling::spell_check_package() with inst/WORDLIST, as
+# insightsengineering/r-spellcheck-action did, and prints each misspelling.
+# It needs no rocker/verse container: {spelling} reads vignette sources and
+# never renders them.
+#
+# The check is reported as `Spellcheck / spellcheck`, so the required check in
+# .github/rulesets/main.json changes with this file.
 ---
 name: Spellcheck
 
@@ -10,24 +20,7 @@ on:
       - main
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    container:
-      image: rocker/verse:latest
-    name: Spellcheck
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v7
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: any::spelling
-          needs: check
-
-      - name: Run Spelling Check Test
-        uses: insightsengineering/r-spellcheck-action@v3.0.3
+  Spellcheck:
+    permissions:
+      contents: read
+    uses: Morrison-Lab/gha/.github/workflows/spellcheck.yml@v3
