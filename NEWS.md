@@ -11,6 +11,11 @@
   Versions menu in `altdoc/quarto_website.yml`;
   they now point at `morrison-lab.github.io/rpt`.
 
+* `test-coverage.yaml` now calls the shared `test-coverage.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Coverage and test results still go to Codecov.
+
 * `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
   which `@v3` requires; without it every review run failed at startup.
