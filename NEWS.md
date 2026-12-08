@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* `.github/scripts/apply-rulesets.sh` now compares each existing ruleset with
+  its file before updating it. It leaves a matching ruleset alone, and for one
+  that differs it prints a diff and changes nothing unless run with `--yes`,
+  so it can no longer silently drop rules added in the GitHub UI (#228).
+  `.github/rulesets/README.md` now describes the current ruleset.
+
 * `.github/rulesets/main.json` now matches the live `main` ruleset, plus Copilot
   review: it adds the CodeQL code-scanning and code-quality rules and the
   organization-admin bypass, and maintainer roles keep `always` bypass.
