@@ -1,5 +1,9 @@
 # rpt (development version)
 
+* `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
+  which `@v3` requires; without it every review run failed at startup.
+
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
   In HTML output, the callout titles of numbered divs now carry the theorem number, such as "Example 1 (A first example)".
