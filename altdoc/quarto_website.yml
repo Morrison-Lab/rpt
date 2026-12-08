@@ -32,12 +32,12 @@ website:
       - text: Versions
         menu:
           - text: Stable
-            href: https://ucd-serg.github.io/rpt/latest-tag/
+            href: https://morrison-lab.github.io/rpt/latest-tag/
           # $ALTDOC_PACKAGE_VERSION is substituted by altdoc during local builds.
           # The docs workflow replaces this entire block with dynamically generated
           # version labels (including the latest release tag and previous versions).
           - text: "$ALTDOC_PACKAGE_VERSION (dev)"
-            href: https://ucd-serg.github.io/rpt/dev/
+            href: https://morrison-lab.github.io/rpt/dev/
       - icon: github
         href: $ALTDOC_PACKAGE_URL_GITHUB
         aria-label: $ALTDOC_PACKAGE_NAME GitHub

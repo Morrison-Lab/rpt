@@ -56,11 +56,11 @@
             "integration_id": 15368
           },
           {
-            "context": "Check Changelog Action",
+            "context": "Check-Changelog / Check Changelog Action",
             "integration_id": 15368
           },
           {
-            "context": "lint-changed-files",
+            "context": "lint-changed-files / lint-changed-files",
             "integration_id": 15368
           },
           {
