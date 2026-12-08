@@ -123,7 +123,7 @@ website receives only standard LaTeX.
 ### Package Structure Visualization
 
 The [Package Function
-Structure](https://ucd-serg.github.io/rpt/articles/package-structure.html)
+Structure](https://morrison-lab.github.io/rpt/latest-tag/vignettes/articles/package-structure.html)
 article demonstrates how to use
 [`foodwebr`](https://lewinfox.com/foodwebr/) to generate dependency
 graphs for your package functions.
