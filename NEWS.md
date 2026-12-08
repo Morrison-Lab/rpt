@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* `.github/rulesets/main.json` now matches the live `main` ruleset, plus Copilot
+  review: it adds the CodeQL code-scanning and code-quality rules and the
+  organization-admin bypass, and maintainer roles keep `always` bypass.
+  Before this, running `.github/scripts/apply-rulesets.sh` would have dropped
+  CodeQL gating and the admin bypass from the live ruleset (#228).
+
 * `R-CMD-check.yaml` now calls the shared `r-cmd-check.yml` workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
   carrying its own copy, with the same matrix, container, Quarto, Julia, and
