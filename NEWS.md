@@ -6,6 +6,9 @@
   submodule setup.
   Its check names gain an `R-CMD-check / ` prefix, so the required checks in
   `.github/rulesets/main.json` are renamed to match.
+* `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
+  which `@v3` requires; without it every review run failed at startup.
 
 * The `callouty-theorem` Quarto extension, copied into the repository, is now version 1.4.2,
   under `altdoc/_extensions/Morrison-Lab/`, matching `lds`.
