@@ -1,17 +1,30 @@
+# Caller of Morrison-Lab/gha's reusable NEWS.md check (rpt#211).
+# Reference: https://morrison-lab.github.io/gha/reference/check-news.html
+#
+# gha's check-news.yml wraps the same UCD-SERG/changelog-check-action (v3, by
+# commit), and adds a read of the PR's live labels, so a `no changelog` label
+# applied after the PR opened still exempts it.
+#
+# The old job skipped Dependabot PRs with an `if:` on the PR author. gha has no
+# such input, and an `if:` on this calling job would report a skipped check
+# under a different name from the required one. Dependabot's PRs are exempted
+# instead by the `no changelog` label that .github/dependabot.yml now applies.
+#
+# The check is reported as `Check-Changelog / Check Changelog Action`, so the
+# required check in .github/rulesets/main.json changes with this file.
 name: Check NEWS.md Changelog
 on:
   pull_request:
     types: [assigned, opened, synchronize, reopened, labeled, unlabeled]
     branches:
       - main
-      
+
 jobs:
   Check-Changelog:
-    name: Check Changelog Action
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    steps:
-      - uses: UCD-SERG/changelog-check-action@v3
-        with:
-          changelog: NEWS.md
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: Morrison-Lab/gha/.github/workflows/check-news.yml@v3
+    with:
+      changelog: NEWS.md

@@ -7,6 +7,42 @@
   Its check names gain an `R-CMD-check / ` prefix, so the required checks in
   `.github/rulesets/main.json` are renamed to match.
 
+* `check-spelling.yaml` now calls the shared `spellcheck.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  `insightsengineering/r-spellcheck-action`.
+  The required check is renamed to `Spellcheck / spellcheck`
+  in `.github/rulesets/main.json`.
+
+* `lint-changed-files.yaml` now calls the shared `lint-changed-files.yml`
+  workflow in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`
+  instead of carrying its own copy, still with `.lintr.R` as the config.
+  The required check is renamed to `lint-changed-files / lint-changed-files`
+  in `.github/rulesets/main.json`.
+
+* `news.yaml` now calls the shared `check-news.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Pull requests from Dependabot are now exempted by a `no changelog` label that
+  `.github/dependabot.yml` applies, rather than by a check on the PR author.
+  The required check is renamed to `Check-Changelog / Check Changelog Action`
+  in `.github/rulesets/main.json`.
+
+* A new `check-links.yml` workflow checks the links in the package's Markdown,
+  R Markdown, Quarto and R files, `DESCRIPTION` and the altdoc site
+  configuration with `lychee`, through the
+  shared `check-links.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`.
+  It runs on pull requests, on pushes to `main`, and weekly.
+  Its first run found four links to the retired `ucd-serg.github.io/rpt` site,
+  in `README.Rmd` and two vignettes, and two more were in the site's
+  Versions menu in `altdoc/quarto_website.yml`;
+  they now point at `morrison-lab.github.io/rpt`.
+
+* `test-coverage.yaml` now calls the shared `test-coverage.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Coverage and test results still go to Codecov.
+
 * `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
   which `@v3` requires; without it every review run failed at startup.
