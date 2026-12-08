@@ -1,5 +1,13 @@
 # rpt (development version)
 
+* `news.yaml` now calls the shared `check-news.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Pull requests from Dependabot are now exempted by a `no changelog` label that
+  `.github/dependabot.yml` applies, rather than by a check on the PR author.
+  The required check is renamed to `Check-Changelog / Check Changelog Action`
+  in `.github/rulesets/main.json`.
+
 * A new `check-links.yml` workflow checks the links in the package's Markdown,
   R Markdown, Quarto and R files, `DESCRIPTION` and the altdoc site
   configuration with `lychee`, through the
