@@ -7,6 +7,7 @@
   `.github/dependabot.yml` applies, rather than by a check on the PR author.
   The required check is renamed to `Check-Changelog / Check Changelog Action`
   in `.github/rulesets/main.json`.
+
 * `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
   which `@v3` requires; without it every review run failed at startup.
