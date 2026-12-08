@@ -1,5 +1,15 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+# Caller of Morrison-Lab/gha's reusable test-coverage workflow (rpt#211).
+# Reference: https://morrison-lab.github.io/gha/reference/test-coverage.html
+#
+# gha's workflow does what the bespoke copy did: covr::package_coverage(), a
+# Cobertura upload to Codecov, a JUnit test-results upload to Codecov Test
+# Analytics, the testthat output, and the install tree as an artifact on
+# failure. Its fail-ci-if-error default ('auto') is the same rule the old file
+# wrote out: fail on push, and on a pull request only when CODECOV_TOKEN is set.
+#
+# It runs on the runner rather than in rocker/verse, so the old "Install GPG for
+# Codecov" step (needed only inside that container) has no counterpart, and the
+# `macros` submodule is not checked out because the unit tests do not read it.
 on:
   push:
     branches: [main, master]
@@ -7,83 +17,10 @@ on:
 
 name: test-coverage.yaml
 
-permissions: read-all
-
 jobs:
   test-coverage:
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    container:
-      image: rocker/verse:latest
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: recursive
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: any::covr, any::xml2, local::.
-          needs: coverage
-
-      - name: Install GPG for Codecov
-        run: |
-          apt-get update
-          apt-get install -y gpg
-        shell: bash
-
-      - name: Test coverage
-        run: |
-          cov <- covr::package_coverage(
-            quiet = FALSE,
-            clean = FALSE,
-            install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
-          )
-          covr::to_cobertura(cov)
-        shell: Rscript {0}
-
-      - name: Create Junit Report
-        if: always()
-        run: |
-          test_out <- path.expand(file.path(getwd(), "junit.xml"))
-          testthat::test_local(reporter = testthat::JunitReporter$new(test_out))
-        shell: Rscript {0}
-
-      - name: Upload test results to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7
-        with:
-          fail_ci_if_error: ${{ github.event_name != 'pull_request' || secrets.CODECOV_TOKEN }}
-          files: ./junit.xml
-          report_type: test_results
-          token: ${{ secrets.CODECOV_TOKEN }}
-
-      - name: Upload coverage to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7
-        with:
-          fail_ci_if_error: ${{ github.event_name != 'pull_request' || secrets.CODECOV_TOKEN }}
-          files: ./cobertura.xml
-          plugins: noop
-          disable_search: true
-          token: ${{ secrets.CODECOV_TOKEN }}
-
-      - name: Show testthat output
-        if: always()
-        run: |
-          ## --------------------------------------------------------------------
-          find '${{ runner.temp }}/package' -name 'testthat.Rout*' -exec cat '{}' \; || true
-        shell: bash
-
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-test-failures
-          path: ${{ runner.temp }}/package
+    permissions:
+      contents: read
+    uses: Morrison-Lab/gha/.github/workflows/test-coverage.yml@v3
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

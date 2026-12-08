@@ -8,6 +8,22 @@
   The required check is renamed to `Check-Changelog / Check Changelog Action`
   in `.github/rulesets/main.json`.
 
+* A new `check-links.yml` workflow checks the links in the package's Markdown,
+  R Markdown, Quarto and R files, `DESCRIPTION` and the altdoc site
+  configuration with `lychee`, through the
+  shared `check-links.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3`.
+  It runs on pull requests, on pushes to `main`, and weekly.
+  Its first run found four links to the retired `ucd-serg.github.io/rpt` site,
+  in `README.Rmd` and two vignettes, and two more were in the site's
+  Versions menu in `altdoc/quarto_website.yml`;
+  they now point at `morrison-lab.github.io/rpt`.
+
+* `test-coverage.yaml` now calls the shared `test-coverage.yml` workflow in
+  [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) at `@v3` instead of
+  carrying its own copy.
+  Coverage and test results still go to Codecov.
+
 * `claude-code-review.yml` now grants `checks: read` to the shared review workflow in
   [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha),
   which `@v3` requires; without it every review run failed at startup.
