@@ -316,7 +316,7 @@ When designing package architecture:
 ## Learn More
 
 - **foodwebr documentation**: <https://lewinfox.com/foodwebr/>
-- **Package website**: <https://ucd-serg.github.io/rpt/>
+- **Package website**: <https://morrison-lab.github.io/rpt/>
 - **GitHub repository**: <https://github.com/UCD-SERG/rpt>
 - **DiagrammeR**: <https://rich-iannone.github.io/DiagrammeR/>
 - **tidygraph**: <https://tidygraph.data-imaginist.com/>

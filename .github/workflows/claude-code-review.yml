@@ -46,6 +46,9 @@ jobs:
       issues: write
       id-token: write
       actions: read # lets the reviewer read CI status (github_ci MCP server)
+      # gha@v3's review job requests checks: read (gha#833); without this grant
+      # every run of this workflow ends in startup_failure.
+      checks: read
     uses: Morrison-Lab/gha/.github/workflows/claude-code-review.yml@v3
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

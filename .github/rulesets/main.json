@@ -24,8 +24,13 @@
         "dismiss_stale_reviews_on_push": false,
         "required_reviewers": [],
         "require_code_owner_review": false,
+        "dismissal_restriction": {
+          "enabled": false,
+          "allowed_actors": []
+        },
         "require_last_push_approval": false,
         "required_review_thread_resolution": false,
+        "require_extra_approval_for_unattributed_changes": true,
         "allowed_merge_methods": [
           "merge",
           "squash",
@@ -40,27 +45,27 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           {
-            "context": "macos-latest (release)",
+            "context": "R-CMD-check / macos-latest (release)",
             "integration_id": 15368
           },
           {
-            "context": "ubuntu-latest (release)",
+            "context": "R-CMD-check / ubuntu-latest (release)",
             "integration_id": 15368
           },
           {
-            "context": "windows-latest (release)",
+            "context": "R-CMD-check / windows-latest (release)",
             "integration_id": 15368
           },
           {
-            "context": "Spellcheck",
+            "context": "Spellcheck / spellcheck",
             "integration_id": 15368
           },
           {
-            "context": "Check Changelog Action",
+            "context": "Check-Changelog / Check Changelog Action",
             "integration_id": 15368
           },
           {
-            "context": "lint-changed-files",
+            "context": "lint-changed-files / lint-changed-files",
             "integration_id": 15368
           },
           {
@@ -68,6 +73,24 @@
             "integration_id": 15368
           }
         ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "security_alerts_threshold": "high_or_higher",
+            "alerts_threshold": "errors"
+          }
+        ]
+      }
+    },
+    {
+      "type": "code_quality",
+      "parameters": {
+        "severity": "errors"
       }
     },
     {
@@ -80,14 +103,19 @@
   ],
   "bypass_actors": [
     {
+      "actor_id": null,
+      "actor_type": "OrganizationAdmin",
+      "bypass_mode": "always"
+    },
+    {
       "actor_id": 2,
       "actor_type": "RepositoryRole",
-      "bypass_mode": "pull_request"
+      "bypass_mode": "always"
     },
     {
       "actor_id": 5,
       "actor_type": "RepositoryRole",
-      "bypass_mode": "pull_request"
+      "bypass_mode": "always"
     }
   ]
 }

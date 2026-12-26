@@ -315,7 +315,7 @@ This article demonstrates the advanced capabilities of Quarto for creating rich,
 
 ## Learn More
 
-- Visit the [package website](https://ucd-serg.github.io/rpt/)
+- Visit the [package website](https://morrison-lab.github.io/rpt/)
 - Check out the [GitHub repository](https://github.com/UCD-SERG/rpt)
 - Read the [Quarto documentation](https://quarto.org/)
 

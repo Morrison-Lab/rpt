@@ -14,6 +14,12 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(submodule)"
+    # Setting labels replaces Dependabot's defaults, so they are listed too.
+    # `no changelog` exempts these PRs from the NEWS.md check (news.yaml).
+    labels:
+      - "dependencies"
+      - "submodules"
+      - "no changelog"
 
   # Also keep pinned GitHub Actions current. Dependabot scans .github/workflows/
   # and opens a PR when a newer release of a pinned action is available;
@@ -24,3 +30,7 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(actions)"
+    labels:
+      - "dependencies"
+      - "github_actions"
+      - "no changelog"
