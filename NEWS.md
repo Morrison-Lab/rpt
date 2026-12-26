@@ -1,5 +1,11 @@
 # rpt (development version)
 
+* Added a `check-caller-permissions` workflow.
+  It fails when a job calls a `Morrison-Lab/gha` reusable workflow without granting the permissions
+  that the called workflow's jobs request.
+  GitHub rejects such a call at startup with no log.
+  The workflow runs on pull requests that change workflow files, on pushes to `main`, and on manual dispatch.
+
 * `.github/scripts/apply-rulesets.sh` now compares each existing ruleset with
   its file before updating it. It leaves a matching ruleset alone, and for one
   that differs it prints a diff and changes nothing unless run with `--yes`,
