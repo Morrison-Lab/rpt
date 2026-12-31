@@ -1,5 +1,8 @@
 # rpt (development version)
 
+* The workflows now name each action from outside the lab by its full commit,
+  with the version in a comment, so an action's owner cannot change the code that they run.
+
 * The documentation check (`R-check-docs.yml`) now calls the shared `check-extra.yml` workflow
   in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) instead of carrying its own copy.
   It checks the same files as before.
