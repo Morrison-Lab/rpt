@@ -210,14 +210,14 @@ Follow the guidance provided in the [UCD-SERG Lab Manual](https://ucd-serg.githu
 
 When making changes to code or workflows, **proactively explain your reasoning** in commit messages and PR descriptions:
 
-- **For version pinning decisions**: Explain whether you're using floating tags (e.g., `@v2`) vs. specific versions (e.g., `@v2.9.4`) and why
+- **For version pinning decisions**: Name an outside action by its full commit, with the version in a comment (e.g., `@3d3c42e...  # v7.0.1`), and the lab's own reusable workflows by their major tag (e.g., `@v3`). Explain any exception
 - **For configuration changes**: Explain the rationale behind boolean vs. string values, or other non-obvious choices
 - **For workflow modifications**: Describe what problem you're solving and why your approach is the best solution
 - **For dependency updates**: Explain why you're updating and what benefits or fixes it brings
 
 **Example:**
-Instead of just changing `@v2.9.4` to `@v2`, include in your commit message or PR description:
-> "Using @v2 (moving tag) instead of @v2.9.4 (pinned version) to automatically receive bug fixes and updates within the v2 major version while maintaining stability."
+Instead of just changing `@v7` to a full commit, include in your commit message or PR description:
+> "Using the full commit of v7.0.1 instead of @v7 (moving tag), so that the action's owner cannot change the code that we run. Dependabot proposes each update."
 
 This proactive communication prevents reviewers from needing to ask clarifying questions and helps future maintainers understand the decisions made.
 
