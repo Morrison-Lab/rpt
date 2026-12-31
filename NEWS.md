@@ -1,5 +1,9 @@
 # rpt (development version)
 
+* The documentation check (`R-check-docs.yml`) now calls the shared `check-extra.yml` workflow
+  in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) instead of carrying its own copy.
+  It checks the same files as before.
+
 * Added a `check-caller-permissions` workflow.
   It fails when a job calls a `Morrison-Lab/gha` reusable workflow without granting the permissions
   that the called workflow's jobs request.
