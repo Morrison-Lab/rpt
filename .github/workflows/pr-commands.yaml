@@ -139,8 +139,11 @@ jobs:
           fi
           git apply --index "$patch_file"
           # With --no-renames, a renamed file lists its old name and its new one.
-          git diff --cached --no-renames --name-only -z > "$RUNNER_TEMP/changed-paths"
-          while IFS= read -r -d '' path; do
+          # A branch's .gitmodules can hide a moved submodule unless git is told otherwise.
+          git diff --cached --no-renames --ignore-submodules=none --name-only -z \
+            > "$RUNNER_TEMP/changed-paths"
+          # In a UTF-8 locale, read skips the entry after a name that ends in part of a character.
+          while LC_ALL=C IFS= read -r -d '' path; do
             case "$path" in
               man/*|NAMESPACE) ;;
               *)
@@ -263,8 +266,11 @@ jobs:
           fi
           git apply --index "$patch_file"
           # With --no-renames, a renamed file lists its old name and its new one.
-          git diff --cached --no-renames --name-only -z > "$RUNNER_TEMP/changed-paths"
-          while IFS= read -r -d '' path; do
+          # A branch's .gitmodules can hide a moved submodule unless git is told otherwise.
+          git diff --cached --no-renames --ignore-submodules=none --name-only -z \
+            > "$RUNNER_TEMP/changed-paths"
+          # In a UTF-8 locale, read skips the entry after a name that ends in part of a character.
+          while LC_ALL=C IFS= read -r -d '' path; do
             case "$path" in
               *.R) ;;
               *)
