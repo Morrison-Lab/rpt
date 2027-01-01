@@ -8,7 +8,9 @@
 # we track `main` rather than a pinned release tag.
 version: 2
 updates:
-  - package-ecosystem: "gitsubmodule"
+  # No cooldown here: the only submodule is the lab's own macros, so a wait
+  # would only delay our own changes.
+  - package-ecosystem: "gitsubmodule"  # zizmor: ignore[dependabot-cooldown]
     directory: "/"
     schedule:
       interval: "weekly"

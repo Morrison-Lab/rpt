@@ -7,18 +7,23 @@ on:
 
 name: check-readme
 
+permissions:
+  contents: read
+
 jobs:
   check-readme:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     container:
-      image: rocker/verse:latest
+      image: rocker/verse:latest  # zizmor: ignore[unpinned-images] tracks the current R release on purpose
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:

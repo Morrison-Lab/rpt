@@ -64,6 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
           # fetch-depth: 0 fetches all history and tags, which the version
           # dropdown script needs to discover all release tags
@@ -261,29 +262,29 @@ jobs:
       - name: '[dispatch stable] Set documentation subdirectory to /latest-tag/'
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'stable'
         run: |
-          echo "subdir=latest-tag" >> $GITHUB_ENV
-          echo "landing_target=latest-tag" >> $GITHUB_ENV
+          echo "subdir=latest-tag" >> "$GITHUB_ENV"
+          echo "landing_target=latest-tag" >> "$GITHUB_ENV"
 
       # If event is workflow_dispatch with dev selected, deploy to /dev/
       - name: '[dispatch dev] Set documentation subdirectory to /dev/'
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'dev'
         run: |
-          echo "subdir=dev" >> $GITHUB_ENV
-          echo "landing_target=dev" >> $GITHUB_ENV
+          echo "subdir=dev" >> "$GITHUB_ENV"
+          echo "landing_target=dev" >> "$GITHUB_ENV"
 
       # If event is the latest non-prerelease release, deploy stable docs to /latest-tag/
       - name: "[release] Set documentation subdirectory to /latest-tag/"
         if: github.event_name == 'release' && !github.event.release.prerelease && github.ref_name == steps.latest-stable-tag.outputs.latest_stable_tag
         run: |
-          echo "subdir=latest-tag" >> $GITHUB_ENV
-          echo "landing_target=latest-tag" >> $GITHUB_ENV
+          echo "subdir=latest-tag" >> "$GITHUB_ENV"
+          echo "landing_target=latest-tag" >> "$GITHUB_ENV"
 
       # If event is a push to main, deploy development docs to /dev/
       - name: "[main] Set documentation subdirectory to /dev/"
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          echo "subdir=dev" >> $GITHUB_ENV
-          echo "landing_target=dev" >> $GITHUB_ENV
+          echo "subdir=dev" >> "$GITHUB_ENV"
+          echo "landing_target=dev" >> "$GITHUB_ENV"
 
       # On first rollout, /latest-tag/ may not exist yet on gh-pages.
       # Bootstrap it once from the archived latest stable release directory.
@@ -293,6 +294,7 @@ jobs:
         env:
           LATEST_STABLE_TAG: ${{ steps.latest-stable-tag.outputs.latest_stable_tag }}
           BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "bootstrap_latest_tag=false" >> "$GITHUB_ENV"
           if [[ -z "$LATEST_STABLE_TAG" ]]; then
@@ -300,13 +302,18 @@ jobs:
             exit 0
           fi
 
-          git fetch origin gh-pages --depth=1
-          if git ls-tree -d --name-only origin/gh-pages latest-tag | grep -qx latest-tag; then
+          # The checkout stores no token, and a private repository refuses a fetch
+          # without one, so this one fetch sends the job's own token.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            fetch origin gh-pages --depth=1
+          if [[ -n "$(git ls-tree -d --name-only origin/gh-pages latest-tag)" ]]; then
             echo "/latest-tag/ already exists; skipping bootstrap."
             exit 0
           fi
 
-          if ! git ls-tree -d --name-only origin/gh-pages "$LATEST_STABLE_TAG" | grep -qx "$LATEST_STABLE_TAG"; then
+          if [[ -z "$(git ls-tree -d --name-only origin/gh-pages "$LATEST_STABLE_TAG")" ]]; then
             echo "No /$LATEST_STABLE_TAG/ directory exists on gh-pages; skipping bootstrap."
             exit 0
           fi
@@ -322,8 +329,8 @@ jobs:
 
       - name: Debug subdir
         run: |
-          echo "Subdir is set to: ${{ env.subdir }}"
-          echo "Landing target is set to: ${{ env.landing_target }}"
+          echo "Subdir is set to: ${subdir:-}"
+          echo "Landing target is set to: ${landing_target:-}"
 
       - name: Build root landing page redirect
         if: github.event_name != 'pull_request' && env.landing_target != ''
