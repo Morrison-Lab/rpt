@@ -38,7 +38,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      issues: write
     uses: Morrison-Lab/gha/.github/workflows/altdoc-multiversion-docs.yml@v3
     with:
       dispatch-version: ${{ github.event.inputs.version }}
