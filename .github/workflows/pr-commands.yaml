@@ -9,18 +9,41 @@ name: Commands
 permissions: {}
 
 jobs:
+  # The built-in token can't push to a fork, so a command there could never finish.
+  same-repository:
+    if: ${{ github.event.issue.pull_request && (github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'OWNER') && (startsWith(github.event.comment.body, '/document') || startsWith(github.event.comment.body, '/style')) }}
+    name: refuse a pull request from a fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Compare the repositories
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          head_repo="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.repo.full_name')"
+          if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::/document and /style work only on a branch of this repository, not on a fork's."
+            exit 1
+          fi
+
   document:
     if: ${{ github.event.issue.pull_request && (github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'OWNER') && startsWith(github.event.comment.body, '/document') }}
+    needs: same-repository
     name: document
     runs-on: ubuntu-latest
     timeout-minutes: 50
     container:
       image: rocker/verse:latest  # zizmor: ignore[unpinned-images] tracks the current R release on purpose
-    # This job runs the pull request's own code, which can come from a fork,
-    # so its token can only read. The document-push job pushes the result.
+    # This job runs the pull request's own code, so its token can only read.
+    # The document-push job pushes the result.
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      head: ${{ steps.head.outputs.sha }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -36,6 +59,13 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Read before any of the pull request's code runs.
+      - name: Record the commit that the patch is for
+        id: head
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           use-public-rspm: true
@@ -44,7 +74,7 @@ jobs:
         with:
           extra-packages: any::roxygen2
           needs: pr-document
-          # Code that a fork can control must not fill a cache that other runs read.
+          # This job runs a pull request's code, so it shares no cache with other runs.
           cache: false
 
       - name: Document
@@ -89,13 +119,39 @@ jobs:
           path: ${{ runner.temp }}/patch
 
       - name: Commit the patch
+        id: commit
+        env:
+          PATCHED_HEAD: ${{ needs.document.outputs.head }}
         run: |
           patch_file="$RUNNER_TEMP/patch/document.patch"
+          head_now="$(git rev-parse HEAD)"
+          if [ "$head_now" != "$PATCHED_HEAD" ]; then
+            echo "::error::The branch changed while /document ran. Post /document again."
+            exit 1
+          fi
+          # Push only while the branch still ends at that commit. An ordinary push
+          # would bring back commits that someone removed in the meantime.
+          remote_ref="$(git config "branch.$(git branch --show-current).merge")"
+          echo "lease=--force-with-lease=$remote_ref:$PATCHED_HEAD" >> "$GITHUB_OUTPUT"
           if [ ! -s "$patch_file" ]; then
             echo "::notice::/document changed no files."
             exit 0
           fi
-          git apply --index --include='man/*' --include=NAMESPACE "$patch_file"
+          git apply --index "$patch_file"
+          # With --no-renames, a renamed file lists its old name and its new one.
+          # A branch's .gitmodules can hide a moved submodule unless git is told otherwise.
+          git diff --cached --no-renames --ignore-submodules=none --name-only -z \
+            > "$RUNNER_TEMP/changed-paths"
+          # In a UTF-8 locale, read skips the entry after a name that ends in part of a character.
+          while LC_ALL=C IFS= read -r -d '' path; do
+            case "$path" in
+              man/*|NAMESPACE) ;;
+              *)
+                echo "::error::The patch changes files other than man/ and NAMESPACE."
+                exit 1
+                ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
           git config --local user.name "$GITHUB_ACTOR"
           git config --local user.email "$GITHUB_ACTOR@users.noreply.github.com"
           git commit -m 'Document'
@@ -103,19 +159,23 @@ jobs:
       - uses: r-lib/actions/pr-push@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+          args: ${{ steps.commit.outputs.lease }}
 
   style:
     if: ${{ github.event.issue.pull_request && (github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'OWNER') && startsWith(github.event.comment.body, '/style') }}
+    needs: same-repository
     name: style
     runs-on: ubuntu-latest
     timeout-minutes: 50
     container:
       image: rocker/verse:latest  # zizmor: ignore[unpinned-images] tracks the current R release on purpose
-    # This job runs the pull request's own code, which can come from a fork,
-    # so its token can only read. The style-push job pushes the result.
+    # This job runs the pull request's own code, so its token can only read.
+    # The style-push job pushes the result.
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      head: ${{ steps.head.outputs.sha }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -130,6 +190,13 @@ jobs:
       - uses: r-lib/actions/pr-fetch@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Read before any of the pull request's code runs.
+      - name: Record the commit that the patch is for
+        id: head
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
 
@@ -179,13 +246,39 @@ jobs:
           path: ${{ runner.temp }}/patch
 
       - name: Commit the patch
+        id: commit
+        env:
+          PATCHED_HEAD: ${{ needs.style.outputs.head }}
         run: |
           patch_file="$RUNNER_TEMP/patch/style.patch"
+          head_now="$(git rev-parse HEAD)"
+          if [ "$head_now" != "$PATCHED_HEAD" ]; then
+            echo "::error::The branch changed while /style ran. Post /style again."
+            exit 1
+          fi
+          # Push only while the branch still ends at that commit. An ordinary push
+          # would bring back commits that someone removed in the meantime.
+          remote_ref="$(git config "branch.$(git branch --show-current).merge")"
+          echo "lease=--force-with-lease=$remote_ref:$PATCHED_HEAD" >> "$GITHUB_OUTPUT"
           if [ ! -s "$patch_file" ]; then
             echo "::notice::/style changed no files."
             exit 0
           fi
-          git apply --index --include='*.R' "$patch_file"
+          git apply --index "$patch_file"
+          # With --no-renames, a renamed file lists its old name and its new one.
+          # A branch's .gitmodules can hide a moved submodule unless git is told otherwise.
+          git diff --cached --no-renames --ignore-submodules=none --name-only -z \
+            > "$RUNNER_TEMP/changed-paths"
+          # In a UTF-8 locale, read skips the entry after a name that ends in part of a character.
+          while LC_ALL=C IFS= read -r -d '' path; do
+            case "$path" in
+              *.R) ;;
+              *)
+                echo "::error::The patch changes files other than the .R files."
+                exit 1
+                ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
           git config --local user.name "$GITHUB_ACTOR"
           git config --local user.email "$GITHUB_ACTOR@users.noreply.github.com"
           git commit -m 'Style'
@@ -193,3 +286,4 @@ jobs:
       - uses: r-lib/actions/pr-push@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+          args: ${{ steps.commit.outputs.lease }}
