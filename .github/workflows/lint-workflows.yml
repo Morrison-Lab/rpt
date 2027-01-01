@@ -21,3 +21,7 @@ jobs:
     permissions:
       contents: read
     uses: Morrison-Lab/gha/.github/workflows/lint-workflows.yml@v3
+    with:
+      # Audit Dependabot's file too: by default the check skips it in a
+      # repository with submodules.
+      dependabot-with-submodules: true
