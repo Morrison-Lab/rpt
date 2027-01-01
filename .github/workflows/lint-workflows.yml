@@ -1,0 +1,23 @@
+# Thin caller of Morrison-Lab/gha's reusable workflow linter: actionlint
+# (syntax, expression semantics, shellcheck over `run:` blocks) plus zizmor
+# (security).
+#
+# Any finding fails the run. A comment on the line marks each exception.
+# `.github/zizmor.yml` accepts a tag only on the lab's own workflows and
+# actions.
+name: Lint Workflows
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lint:
+    permissions:
+      contents: read
+    uses: Morrison-Lab/gha/.github/workflows/lint-workflows.yml@v3

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     container:
-      image: rocker/verse:latest
+      image: rocker/verse:latest  # zizmor: ignore[unpinned-images] tracks the current R release on purpose
     env:
       GITHUB_PAT: ${{ github.token }}
     permissions:
@@ -31,16 +31,17 @@ jobs:
         run: |
           if [[ '${{ contains(github.event.pull_request.labels.*.name, 'no version increment') }}' == 'true' ]]; then
             echo "Version increment not required (label present)"
-            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "Version increment required (label not present)"
-            echo "skip=false" >> $GITHUB_OUTPUT
+            echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: checkout working HEAD
         if: steps.check_label.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.ref }}
           sparse-checkout: |
             DESCRIPTION
@@ -50,6 +51,7 @@ jobs:
         if: steps.check_label.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.base.ref }}
           sparse-checkout: |
             DESCRIPTION
@@ -59,9 +61,9 @@ jobs:
         if: steps.check_label.outputs.skip != 'true'
         run: |
           ls -lR working compare
-          echo "\nWORKING:\n"
+          printf '\nWORKING:\n'
           cat working/DESCRIPTION
-          echo "\nCOMPARE:\n"
+          printf '\nCOMPARE:\n'
           cat compare/DESCRIPTION
 
       - name: Setup R
