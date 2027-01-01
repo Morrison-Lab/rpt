@@ -294,6 +294,7 @@ jobs:
         env:
           LATEST_STABLE_TAG: ${{ steps.latest-stable-tag.outputs.latest_stable_tag }}
           BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "bootstrap_latest_tag=false" >> "$GITHUB_ENV"
           if [[ -z "$LATEST_STABLE_TAG" ]]; then
@@ -301,7 +302,12 @@ jobs:
             exit 0
           fi
 
-          git fetch origin gh-pages --depth=1
+          # The checkout stores no token, and a private repository refuses a fetch
+          # without one, so this one fetch sends the job's own token.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            fetch origin gh-pages --depth=1
           if [[ -n "$(git ls-tree -d --name-only origin/gh-pages latest-tag)" ]]; then
             echo "/latest-tag/ already exists; skipping bootstrap."
             exit 0
