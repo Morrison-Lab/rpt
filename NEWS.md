@@ -1,5 +1,12 @@
 # rpt (development version)
 
+* The documentation site is now built by the shared `altdoc-multiversion-docs.yml` workflow
+  in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) instead of this package's own copy.
+  One job builds the site with a token that can only read, and a second job deploys it.
+  A pull request's preview is now removed when the pull request closes,
+  the navbar shows the version beside the title,
+  and a prerelease no longer gets a folder of its own on the site.
+
 * The workflows now ask for only the permissions that they need.
   Apart from the Copilot setup, the checkout steps in this repository's own workflow files
   no longer store the job's token.
