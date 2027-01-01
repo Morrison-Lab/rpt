@@ -43,7 +43,7 @@ jobs:
       dispatch-version: ${{ github.event.inputs.version }}
       dispatch-release-tag: ${{ github.event.inputs.release_tag }}
       setup-julia: true
-      version-dropdown-title-template: Versions
+      version-dropdown-title-template: 'Version: {version}'
       r-packages: |
         d-morrison/altdoc@main
         quarto-dev/quarto-r
