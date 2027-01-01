@@ -1,29 +1,17 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
-# Deploys altdoc for Pull Requests, releases, and pushes to main branch.
-# PRs are deployed to /preview/pr<number>/
-# Main branch is deployed to /dev/ (development docs)
-# Releases are deployed to /latest-tag/ and /vX.Y.Z/ (stable docs)
-# Root (/) is a redirect landing page into the default docs version.
+# Renders the package's altdoc site, and deploys each version to gh-pages:
+# - a pull request to /pr-preview/pr-<number>/, until the pull request closes
+# - main to /dev/
+# - a release to /latest-tag/ and /vX.Y.Z/, and nothing for a prerelease
+# The site root redirects to /dev/ after a push to main, and to /latest-tag/ after the newest release.
+# Settings: https://morrison-lab.github.io/gha/reference/altdoc-multiversion-docs.html
+# One job runs the package's code with a token that can only read,
+# and a second job, which runs none of it, deploys the result (Morrison-Lab/gha#3379).
+# Don't name a concurrency group `gh-pages` here: the called workflow uses that name.
 on:
   pull_request:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - closed
-    # uncomment the following lines to restrict when this workflow runs:
-    # paths:
-    #   - 'man/**'
-    #   - 'altdoc/**'
-    #   - 'vignettes/**'
-    #   - '_quarto.yml'
-    #   - '.github/workflows/docs.yaml'
-    #   - 'README.md'
-    #   - 'index.qmd'
+    types: [opened, reopened, synchronize, closed]
   push:
-    branches:
-      - main
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
@@ -43,381 +31,39 @@ on:
 
 name: docs
 
-env:
-    PREVIEW_BRANCH: gh-pages
+permissions: {}
 
 jobs:
-  docs:
-    runs-on: ubuntu-latest
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
-    timeout-minutes: 30
-    # Only restrict concurrency for non-PR jobs
-    concurrency:
-      group: docs-${{ github.event_name != 'pull_request' || github.run_id }}
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      DOCS_SOURCE_DIR: .
-    # This job builds a pull request's code beside a token that can write.
-    # A fork's token can only read, and a branch's author can already push.
-    # Splitting the build from the deploy is tracked in
-    # https://github.com/Morrison-Lab/gha/issues/3379
+  site:
     permissions:
       contents: write
       pull-requests: write
       issues: write
+    uses: Morrison-Lab/gha/.github/workflows/altdoc-multiversion-docs.yml@v3
+    with:
+      dispatch-version: ${{ github.event.inputs.version }}
+      dispatch-release-tag: ${{ github.event.inputs.release_tag }}
+      setup-julia: true
+      version-dropdown-title-template: Versions
+      r-packages: |
+        d-morrison/altdoc@main
+        quarto-dev/quarto-r
+        any::sessioninfo
+        local::.
+      # A release tag's sources can still name the site's old address.
+      legacy-base-urls: https://ucd-serg.github.io/rpt/
+
+  # The branch ruleset requires a check named `docs`,
+  # and a called workflow reports only names such as `site / build`.
+  docs:
+    needs: site
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: recursive
-          # fetch-depth: 0 fetches all history and tags, which the version
-          # dropdown script needs to discover all release tags
-          fetch-depth: 0
-
-      - name: Determine latest stable release tag
-        id: latest-stable-tag
-        shell: bash
+      - name: Report the site's result
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: ${{ needs.site.result }}
         run: |
-          LATEST_STABLE_TAG=$(
-            gh api repos/${{ github.repository }}/releases --paginate \
-              --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
-              | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' \
-              | sort -V \
-              | tail -n 1
-          )
-          echo "latest_stable_tag=$LATEST_STABLE_TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Validate stable workflow_dispatch input
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'stable'
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
-          LATEST_STABLE_TAG: ${{ steps.latest-stable-tag.outputs.latest_stable_tag }}
-        run: |
-          if [[ -z "$RELEASE_TAG" ]]; then
-            echo "::error::workflow_dispatch version=stable requires release_tag"
-            exit 1
-          fi
-
-          if [[ -z "$LATEST_STABLE_TAG" ]]; then
-            echo "::error::No stable release tag matching vX.Y.Z was found"
-            exit 1
-          fi
-
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::release_tag must match vX.Y.Z"
-            exit 1
-          fi
-
-          if [[ "$RELEASE_TAG" != "$LATEST_STABLE_TAG" ]]; then
-            echo "::error::release_tag must be the latest stable tag ($LATEST_STABLE_TAG) to update /latest-tag/ and the root landing page"
-            exit 1
-          fi
-
-      - name: Prepare stable source checkout for workflow_dispatch
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'stable'
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
-        run: |
-          git worktree add --detach stable-source "refs/tags/$RELEASE_TAG"
-          git -C stable-source submodule update --init --recursive
-          echo "DOCS_SOURCE_DIR=stable-source" >> "$GITHUB_ENV"
-
-      - name: Set up Quarto
-        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b  # v2.2.0
-        with:
-          tinytex: true
-
-      - name: Set up Julia
-        uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687  # v3.0.3
-
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
-        with:
-          use-public-rspm: true
-
-      - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
-        with:
-          working-directory: ${{ env.DOCS_SOURCE_DIR }}
-          needs: |
-            connect
-            website
-          extra-packages: |
-            d-morrison/altdoc@main
-            quarto-dev/quarto-r
-            any::sessioninfo
-            local::.
-
-      # Verify development environment is properly configured
-      - name: Verify development environment
-        shell: bash
-        run: |
-          echo "=== Development Environment Status ==="
-          export QUARTO_LOG_LEVEL=DEBUG
-          # Check R installation
-          Rscript -e 'cat("R version:", R.version.string, "\n")'
-
-          # Verify Quarto is installed and working
-          echo ""
-          echo "=== Quarto Status ==="
-          quarto --version
-          quarto check
-
-          echo ""
-          echo "Development environment setup complete!"
-
-      - name: Generate version dropdown
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          DOCS_SOURCE_DIR: ${{ env.DOCS_SOURCE_DIR }}
-        run: python3 .github/scripts/generate_version_dropdown.py
-
-      # On PR-preview builds, redirect quarto's "Edit this page" / "View
-      # source" links to the PR head branch and the navbar GitHub icon to the
-      # PR conversation page, so reviewers can click straight to the right
-      # place. Non-PR builds leave the YAML alone. See issue #136.
-      #
-      # Must run AFTER `Generate version dropdown` — that script rewrites the
-      # navbar Versions block in-place. It currently leaves the `icon: github`
-      # entry untouched, but if its scope ever expanded to the whole navbar,
-      # the assertion below would catch the regression.
-      - name: Rewrite quarto repo links for PR preview
-        if: github.event_name == 'pull_request'
-        env:
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          DOCS_SOURCE_DIR: ${{ env.DOCS_SOURCE_DIR }}
-        run: |
-          # Preconditions: confirm the YAML still has the shape we're about
-          # to mutate. yq -i would happily *create* `.website.repo-url` if
-          # someone renamed the top-level key to (say) `site:`, leaving the
-          # real settings untouched and the postcondition check below
-          # passing green. Catch that here before we write anything.
-          QUARTO_YML="$DOCS_SOURCE_DIR/altdoc/quarto_website.yml"
-          yq -e '.website | has("repo-url")' "$QUARTO_YML" >/dev/null \
-            || { echo "::error::$QUARTO_YML has no .website.repo-url — schema may have changed; rewrite would silently create a misplaced key"; exit 1; }
-          yq -e '.website.navbar.right[] | select(.icon == "github")' "$QUARTO_YML" >/dev/null \
-            || { echo "::error::$QUARTO_YML has no navbar entry with icon: github — rewrite would silently no-op"; exit 1; }
-
-          yq -i '.website."repo-url" = "https://github.com/" + strenv(HEAD_REPO)' "$QUARTO_YML"
-          yq -i '.website."repo-branch" = strenv(HEAD_REF)' "$QUARTO_YML"
-          yq -i '(.website.navbar.right[] | select(.icon == "github")).href = strenv(PR_URL)' "$QUARTO_YML"
-
-          # Postcondition: confirm each rewrite produced the expected value.
-          ACTUAL_REPO_URL=$(yq '.website."repo-url"' "$QUARTO_YML")
-          ACTUAL_BRANCH=$(yq '.website."repo-branch"' "$QUARTO_YML")
-          ACTUAL_NAV_HREF=$(yq '.website.navbar.right[] | select(.icon == "github") | .href' "$QUARTO_YML")
-          EXPECTED_REPO_URL="https://github.com/$HEAD_REPO"
-          if [[ "$ACTUAL_REPO_URL" != "$EXPECTED_REPO_URL" || "$ACTUAL_BRANCH" != "$HEAD_REF" || "$ACTUAL_NAV_HREF" != "$PR_URL" ]]; then
-            echo "::error::PR-preview link rewrite did not produce the expected values"
-            echo "  repo-url:    got '$ACTUAL_REPO_URL'    expected '$EXPECTED_REPO_URL'"
-            echo "  repo-branch: got '$ACTUAL_BRANCH'    expected '$HEAD_REF'"
-            echo "  nav href:    got '$ACTUAL_NAV_HREF' expected '$PR_URL'"
-            exit 1
-          fi
-
-      - name: Build site
-        # uncomment the next two lines to get full debugging output
-        # env:
-          # QUARTO_LOG_LEVEL: DEBUG
-        timeout-minutes: 20
-        env:
-          DOCS_SOURCE_DIR: ${{ env.DOCS_SOURCE_DIR }}
-        run: |
-          # If parallel = TRUE in render_docs()
-          # future::plan(future::multicore)
-          # sessioninfo::session_info() # already done in Install R dependencies
-          setwd(Sys.getenv("DOCS_SOURCE_DIR"))
-          altdoc::render_docs(verbose = TRUE, parallel = FALSE, freeze = FALSE)
-        shell: Rscript {0}
-
-      # Quarto's `issue` repo-action derives its URL from `repo-url`, which the
-      # PR-preview step above repoints at the PR head repo/branch — so the
-      # rendered "Report an issue" link would otherwise land on the fork (and on
-      # the /issues/new form). Repoint it at the base repository's main issues
-      # page so it's stable across dev, release, and PR-preview builds.
-      - name: Point "Report an issue" links at the repo issues page
-        env:
-          ISSUES_URL: https://github.com/${{ github.repository }}/issues
-          DOCS_SOURCE_DIR: ${{ env.DOCS_SOURCE_DIR }}
-        run: |
-          find "$DOCS_SOURCE_DIR/docs" -name '*.html' -exec \
-            sed -i -E 's#href="https://github\.com/[^"]*/issues/new[^"]*"#href="'"$ISSUES_URL"'"#g' {} +
-          echo "Repointed 'Report an issue' links to $ISSUES_URL"
-
-      # Stable docs can be rendered from an older release tag checkout where the
-      # navbar version links still used the historical UCD-SERG docs domain.
-      # Normalize those links to this repository's Pages URL before deployment.
-      - name: Rewrite legacy docs base URL in rendered HTML
-        env:
-          DOCS_SOURCE_DIR: ${{ env.DOCS_SOURCE_DIR }}
-          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: |
-          find "$DOCS_SOURCE_DIR/docs" -name '*.html' -exec \
-            sed -i -E 's#https://ucd-serg\.github\.io/rpt/#'"$BASE_URL"'#g' {} +
-          echo "Rewrote legacy docs links to $BASE_URL"
-
-      # If event is workflow_dispatch with stable selected, deploy to /latest-tag/
-      - name: '[dispatch stable] Set documentation subdirectory to /latest-tag/'
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'stable'
-        run: |
-          echo "subdir=latest-tag" >> "$GITHUB_ENV"
-          echo "landing_target=latest-tag" >> "$GITHUB_ENV"
-
-      # If event is workflow_dispatch with dev selected, deploy to /dev/
-      - name: '[dispatch dev] Set documentation subdirectory to /dev/'
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.version == 'dev'
-        run: |
-          echo "subdir=dev" >> "$GITHUB_ENV"
-          echo "landing_target=dev" >> "$GITHUB_ENV"
-
-      # If event is the latest non-prerelease release, deploy stable docs to /latest-tag/
-      - name: "[release] Set documentation subdirectory to /latest-tag/"
-        if: github.event_name == 'release' && !github.event.release.prerelease && github.ref_name == steps.latest-stable-tag.outputs.latest_stable_tag
-        run: |
-          echo "subdir=latest-tag" >> "$GITHUB_ENV"
-          echo "landing_target=latest-tag" >> "$GITHUB_ENV"
-
-      # If event is a push to main, deploy development docs to /dev/
-      - name: "[main] Set documentation subdirectory to /dev/"
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          echo "subdir=dev" >> "$GITHUB_ENV"
-          echo "landing_target=dev" >> "$GITHUB_ENV"
-
-      # On first rollout, /latest-tag/ may not exist yet on gh-pages.
-      # Bootstrap it once from the archived latest stable release directory.
-      - name: "[main] Prepare one-time /latest-tag/ bootstrap if missing"
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          LATEST_STABLE_TAG: ${{ steps.latest-stable-tag.outputs.latest_stable_tag }}
-          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "bootstrap_latest_tag=false" >> "$GITHUB_ENV"
-          if [[ -z "$LATEST_STABLE_TAG" ]]; then
-            echo "No published stable release tag found; skipping /latest-tag/ bootstrap."
-            exit 0
-          fi
-
-          # The checkout stores no token, and a private repository refuses a fetch
-          # without one, so this one fetch sends the job's own token.
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            fetch origin gh-pages --depth=1
-          if [[ -n "$(git ls-tree -d --name-only origin/gh-pages latest-tag)" ]]; then
-            echo "/latest-tag/ already exists; skipping bootstrap."
-            exit 0
-          fi
-
-          if [[ -z "$(git ls-tree -d --name-only origin/gh-pages "$LATEST_STABLE_TAG")" ]]; then
-            echo "No /$LATEST_STABLE_TAG/ directory exists on gh-pages; skipping bootstrap."
-            exit 0
-          fi
-
-          BOOTSTRAP_WORKTREE="$(mktemp -d)"
-          git worktree add --detach "$BOOTSTRAP_WORKTREE" origin/gh-pages
-          mkdir -p site-latest-tag-bootstrap
-          cp -R "$BOOTSTRAP_WORKTREE/$LATEST_STABLE_TAG"/. site-latest-tag-bootstrap/
-          find site-latest-tag-bootstrap -name '*.html' -exec \
-            sed -i -E 's#href="'"$BASE_URL"'"#href="'"$BASE_URL"'latest-tag/"#g' {} +
-          git worktree remove "$BOOTSTRAP_WORKTREE" --force
-          echo "bootstrap_latest_tag=true" >> "$GITHUB_ENV"
-
-      - name: Debug subdir
-        run: |
-          echo "Subdir is set to: ${subdir:-}"
-          echo "Landing target is set to: ${landing_target:-}"
-
-      - name: Build root landing page redirect
-        if: github.event_name != 'pull_request' && env.landing_target != ''
-        env:
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
-          GITHUB_EVENT_REPOSITORY_NAME: ${{ github.event.repository.name }}
-          LANDING_TARGET: ${{ env.landing_target }}
-        run: python3 .github/scripts/generate_multiversion_landing_page.py
-
-      - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request' && env.subdir != ''
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445  # v4.9.0
-        with:
-          clean-exclude: |
-            pr-preview
-            dev
-            latest-tag
-            v[0-9]*
-          branch: gh-pages # potentially different from ${{ env.PREVIEW_BRANCH }}
-          folder: ${{ env.DOCS_SOURCE_DIR }}/docs
-          target-folder: ${{ env.subdir }}
-
-      - name: Deploy root landing page
-        if: github.event_name != 'pull_request' && env.landing_target != ''
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445  # v4.9.0
-        with:
-          clean: true
-          clean-exclude: |
-            pr-preview
-            dev
-            latest-tag
-            v[0-9]*
-          branch: gh-pages
-          folder: site-root
-
-      - name: "[main] Bootstrap /latest-tag/ from latest stable archive"
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.bootstrap_latest_tag == 'true'
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445  # v4.9.0
-        with:
-          clean: false
-          branch: gh-pages
-          folder: site-latest-tag-bootstrap
-          target-folder: latest-tag
-
-      # On release, also deploy docs to a versioned subdirectory (e.g. /v1.0.0/)
-      # so previous releases remain accessible and directly linkable.
-      - name: "[release] Deploy to version subdirectory"
-        if: github.event_name == 'release'
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445  # v4.9.0
-        with:
-          clean: false
-          branch: gh-pages
-          folder: ${{ env.DOCS_SOURCE_DIR }}/docs
-          target-folder: ${{ github.ref_name }}
-
-      - name: Deploy PR Preview
-        id: preview-step
-        if: github.event_name == 'pull_request'
-        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976  # v1.8.2
-        with:
-          source-dir: ${{ env.DOCS_SOURCE_DIR }}/docs
-          preview-branch: ${{ env.PREVIEW_BRANCH }}
-          comment: "false"
-          wait-for-pages-deployment: false
-
-      # following https://github.com/rossjrw/pr-preview-action?tab=readme-ov-file#customise-the-sticky-comment:
-      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe  # v4.0.2
-        if: steps.preview-step.outputs.deployment-action == 'deploy' && env.deployment_status == 'success'
-        with:
-          header: pr-preview
-          recreate: true
-          message: |
-              [PR Preview Action](https://github.com/rossjrw/pr-preview-action) ${{ steps.preview-step.outputs.action-version }}
-              :---:
-              | <p><img src="https://qr.rossjrw.com/?url=${{ steps.preview-step.outputs.preview-url }}" height="100" align="right" alt="QR code for preview link"></p> :rocket: View preview at <br> ${{ steps.preview-step.outputs.preview-url }} <br><br>
-              | <h6>Built to branch [`${{ env.PREVIEW_BRANCH }}`](${{ github.server_url }}/${{ github.repository }}/tree/${{ env.PREVIEW_BRANCH }}) at ${{ steps.preview-step.outputs.action-start-time }}. <br> Preview will be ready when the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) is complete. <br><br> </h6>
-
-      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe  # v4.0.2
-        if: steps.preview-step.outputs.deployment-action == 'remove' && env.deployment_status == 'success'
-        with:
-            header: pr-preview
-            message: |
-                [PR Preview Action](https://github.com/rossjrw/pr-preview-action) ${{ steps.preview-step.outputs.action-version }}
-                :---:
-                Preview removed because the pull request was closed.
-                ${{ steps.preview-step.outputs.action-start-time }}
+          echo "The site's build and deploy ended with: $RESULT"
+          [ "$RESULT" = success ]
